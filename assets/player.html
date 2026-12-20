@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>精灵动画</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131a;color:#efefef;font:14px system-ui}main{max-width:1080px;margin:auto;padding:14px}header,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{margin-bottom:12px}b{font-size:22px;color:#ffd571}small{color:#acb4c4;letter-spacing:1px;margin-right:auto}canvas{display:block;width:100%;height:min(66vh,770px);object-fit:contain;background:#e8eaf0;border-radius:10px}button,select{background:#262c37;border:1px solid #424958;color:inherit;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{border-color:#ffda72}#play{background:#ffda72;color:#15171c}section{margin-top:12px}input{accent-color:#ffd571;flex:1;min-width:75px}span{font-variant-numeric:tabular-nums}#info{color:#acb4c4}
+</style>
+<main><header><b>精灵动画</b><small><span id="fps"></span></small><select id=act></select><button id=reset>重置</button><button id=save>导出透明 PNG</button></header>
+<canvas width=1980 height=1542 id=cv></canvas>
+<section><button id=play>播放</button><button id=prev>‹</button><button id=next>›</button><input id=bar type=range min=0><span id=count></span><select id=speed><option value=1>1×</option><option value=.5>0.5×</option><option value=.25>0.25×</option></select></section>
+<section><button id=bg>切换背景</button>缩放<input type=range id=zoom min=5 max=300 value=100><span id=ratio></span>图层上限<input type=range id=layer min=1><span id=info>正在加载图集…</span></section></main>
+<script>
+const $=id=>document.getElementById(id),{seq,fps}=DATA_JSON,ctx=$('cv').getContext('2d'),names=Object.keys(seq),cache=[]
+$('fps').textContent=fps+' FPS'
+names.forEach(s=>$('act').add(new Option(s,s)))
+let frames=seq[names[0]],n=0,run=false,t=0,z=1,cx=495,cy=385,b=0,ready=false
+function tile(i){return cache[i]}
+function draw(){
+ if(!ready)return
+ let m=frames[n],s=z*$('zoom').value/100
+ ctx.resetTransform();ctx.clearRect(0,0,1980,1542)
+ let all=+$('layer').value===+$('layer').max
+ $('layer').max=m.length||1;if(all)$('layer').value=m.length
+ for(let [id,a,x,y,u,v,h,k] of m.slice(0,+$('layer').value)){
+ if(!a)continue
+ let c=tile(id);ctx.setTransform(2*s*(u-x)/c.width,2*s*(v-y)/c.width,2*s*(h-x)/c.height,2*s*(k-y)/c.height,2*(495+(cx-495)*s/z+s*x),2*(385+(cy-385)*s/z+s*y));ctx.globalAlpha=a;ctx.drawImage(c,0,0)
+ }
+ $('bar').max=frames.length-1;$('bar').value=n;$('count').textContent=(n+1)+' / '+frames.length;$('ratio').textContent=$('zoom').value+'%';$('info').textContent=Math.min(m.length,$('layer').value)+' / '+m.length
+}
+function pause(){run=false;$('play').textContent='播放'}
+function jump(i){pause();n=(i+frames.length)%frames.length;draw()}
+function setup(ref){
+ frames=seq[$('act').value];$('zoom').value=100;$('layer').max=1;$('layer').value=1
+ {
+ let l=0,r=0,d=0,h=0
+ for(let m of frames)for(let [,a,x,y,u,v,p,q] of m)if(a){l=Math.min(l,x,u,p,u+p-x);r=Math.max(r,x,u,p,u+p-x);h=Math.min(h,y,v,q,v+q-y);d=Math.max(d,y,v,q,v+q-y)}
+ z=Math.min(950/Math.max(1,r-l),740/Math.max(1,d-h));cx=495-z*(r+l)/2;cy=385-z*(d+h)/2
+ }
+ jump(0)
+}
+$('act').onchange=()=>{setup(false);$('play').click()}
+$('reset').onclick=()=>{$('act').value=names[0];setup(true)}
+$('play').onclick=()=>{if(run)return pause();run=true;t=performance.now();$('play').textContent='暂停';$('layer').value=$('layer').max}
+function tick(now){if(run){let step=1000/fps/$('speed').value,i=Math.floor((now-t)/step);if(i>0){n=(n+i)%frames.length;t+=step*i;draw()}}requestAnimationFrame(tick)}
+$('prev').onclick=()=>jump(n-1);$('next').onclick=()=>jump(n+1);$('bar').oninput=e=>jump(+e.target.value);$('zoom').oninput=draw;$('layer').oninput=()=>jump(n)
+$('bg').onclick=()=>$('cv').style.background=['#e8eaf0','#1b2131','#646b78'][++b%3]
+$('save').onclick=()=>{pause();let a=document.createElement('a');a.download='sprite_'+$('act').value+'_'+(n+1)+'.png';a.href=$('cv').toDataURL();a.click()}
+Promise.all(FILES_JSON.map((data,i)=>new Promise((res,rej)=>{let im=cache[i]=new Image();im.onload=res;im.onerror=rej;im.src='data:image/png;base64,'+data}))).then(()=>{ready=true;$('act').value=names.includes('standby')?'standby':names[0];setup(false);requestAnimationFrame(tick)}).catch(()=>$('info').textContent='切片加载失败')
+</script>
