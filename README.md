@@ -4,6 +4,28 @@
 
 本仓库只含工具和文档。请自行准备有权使用的本地资源。工具不连接游戏、不安装 MOD，也不处理登录时的资源清理或完整性校验。
 
+## SeerCompanion 离线换肤版
+
+[查看 Python 源码](scripts/companion.py) · 从 SeerCompanion 提取模型和头像替换逻辑，另写了独立的桌面界面。仅导出本地文件，不包含游戏启动、实机安装、客户端校验处理、战斗辅助或账号功能。导出成功后游戏内的外观不会自动变化。
+
+按照下方快速开始安装依赖后运行（需要带 Tkinter 的 Python）。
+
+~~~sh
+python scripts/companion.py
+~~~
+
+1. 选择「模型」或「头像」。来源和目标需要是同类的 Unity 资源包。
+2. 「来源外观」选想用的外观，例如重绘后导出的 edited.bundle。「目标精灵」选希望保留资源名称的原始包副本。不要选 PNG 或游戏程序。
+3. 点击「导出新资源包」，指定尚不存在的文件名。多条目时根据弹窗选择序号。
+4. 对于下文支持的动画模型，可用以下命令检查导出结果。将 result.bundle 换成刚才保存的文件名。
+
+~~~sh
+python scripts/skin.py extract check_model --source result.bundle
+python scripts/skin.py preview check_model --out check_model.html
+~~~
+
+模型模式沿用来源包的模型和动画，调整资源入口。多资源包之间的依赖不会自动合并。已用雷伊样本变更入口后往返导出并重读纹理。头像模式处理外置纹理及对应 Sprite，尚未用独立头像样本验证。
+
 ## 快速开始
 
 以下命令在仓库根目录运行，使用 Python 3.11。将示例中的 input.bundle 换成源文件路径。demo 是将要创建的目录。
